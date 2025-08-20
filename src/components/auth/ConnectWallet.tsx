@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import Modal from "@mui/material/Modal";
 import Box from "@mui/material/Box";
+import { toast } from "react-toastify";
 
 import { coinbaseWallet } from "../../connectors/coinbaseWallet";
 import { metaMask } from "../../connectors/metaMask";
 import { walletConnect } from "../../connectors/walletConnect";
+import { saveConnectionState } from "../../hooks/user";
 
 import Coinbase from "../../assets/wallet/Coinbase.svg";
 import WalletConnect from "../../assets/wallet/WalletConnect.svg";
@@ -22,29 +24,55 @@ const ConnectWallet: React.FC<ConnectModalProps> = ({
   setIsModalOpen,
   setSelectedWallet,
 }) => {
+  // 1. Add the loading state
+  const [isConnecting, setIsConnecting] = useState(false);
+  // 1. Add the error handler function
+  const handleWalletError = (error: any, walletType: string) => {
+    console.error("Wallet connection error:", error); // Keep the log for debugging
+
+    const errorMessages: { [key: string]: string } = {
+      'metamask': 'Please install MetaMask extension or check if it\'s unlocked',
+      'walletconnect': 'WalletConnect connection failed. Please try again.',
+      'coinbase': 'Please install Coinbase Wallet or check if it\'s unlocked'
+    };
+
+    const message = errorMessages[walletType.toLowerCase()] || 'Connection failed. Please try again.';
+    toast.error(message);
+  };
+
   const activateConnector = async (label: string) => {
-    switch (label) {
-      case "MetaMask":
-        await metaMask.activate();
-        setSelectedWallet(label);
-        window.localStorage.setItem("connectorId", "injected");
-        break;
+    // 2. Set loading to true before connecting
+    setIsConnecting(true);
+    try {
+      switch (label) {
+        case "MetaMask":
+          await metaMask.activate();
+          setSelectedWallet(label);
+          saveConnectionState("injected");
+          break;
 
-      case "WalletConnect":
-        await walletConnect.activate();
-        setSelectedWallet(label);
-        window.localStorage.setItem("connectorId", "wallet_connect");
-        break;
+        case "WalletConnect":
+          await walletConnect.activate();
+          setSelectedWallet(label);
+          saveConnectionState("wallet_connect");
+          break;
 
-      case "Coinbase":
-        await coinbaseWallet.activate();
-        setSelectedWallet(label);
-        window.localStorage.setItem("connectorId", "injected");
+        case "Coinbase":
+          await coinbaseWallet.activate();
+          setSelectedWallet(label);
+          saveConnectionState("injected");
+          break;
 
-        break;
-
-      default:
-        break;
+        default:
+          break;
+      }
+    } catch (error) {
+      // 3. THIS IS THE KEY CHANGE: Call the new handler
+      handleWalletError(error, label);
+    } finally {
+      // IMPORTANT: Set loading to false in a `finally` block
+      // so it resets even if the connection fails.
+      setIsConnecting(false);
     }
   };
   const style: SxProps = {
@@ -72,22 +100,28 @@ const ConnectWallet: React.FC<ConnectModalProps> = ({
             </a>
           </p>
           <div className="flex flex-col gap-4 mt-6">
-            <button className="flex items-center w-full p-2 border border-gray-600 border-solid">
+            <button 
+              className="flex items-center w-full p-2 border border-gray-600 border-solid"
+              onClick={() => activateConnector("Coinbase")}
+              disabled={isConnecting}
+            >
               <img src={Coinbase} alt="Coinbase" />
               <div
                 className="px-10 text-lg font-semibold text-center text-white font-inter"
-                onClick={() => activateConnector("Coinbase")}
               >
-                Continue with Coinbase
+                {isConnecting ? 'Connecting...' : 'Continue with Coinbase'}
               </div>
             </button>
-            <button className="flex items-center w-full p-1 border border-gray-600 border-solid">
+            <button 
+              className="flex items-center w-full p-1 border border-gray-600 border-solid"
+              onClick={() => activateConnector("WalletConnect")}
+              disabled={isConnecting}
+            >
               <img src={WalletConnect} alt="WalletConnect" />
               <div
                 className="px-10 text-lg font-semibold text-center text-white font-inter"
-                onClick={() => activateConnector("WalletConnect")}
               >
-                Continue with WalletConnect
+                {isConnecting ? 'Connecting...' : 'Continue with WalletConnect'}
               </div>
             </button>
           </div>
