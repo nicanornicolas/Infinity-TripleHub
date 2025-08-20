@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Divider from "@mui/material/Divider";
 import Modal from "@mui/material/Modal";
 import Box from "@mui/material/Box";
@@ -29,6 +30,9 @@ const ConnectModal: React.FC<ConnectModalProps> = ({
   setIsModalOpen,
   setSelectedWallet,
 }) => {
+  // 1. Add the loading state
+  const [isConnecting, setIsConnecting] = useState(false);
+  
   const style: SxProps = {
     background: "rgba(34, 51, 123, 0.6)",
     backdropFilter: "blur(147px)",
@@ -48,6 +52,8 @@ const ConnectModal: React.FC<ConnectModalProps> = ({
   };
 
   const activateConnector = async (label: string) => {
+    // 2. Set loading to true before connecting
+    setIsConnecting(true);
     try {
       switch (label) {
         case "MetaMask":
@@ -82,6 +88,9 @@ const ConnectModal: React.FC<ConnectModalProps> = ({
         );
       }
     } finally {
+      // IMPORTANT: Set loading to false in a `finally` block
+      // so it resets even if the connection fails.
+      setIsConnecting(false);
       setIsModalOpen(false);
     }
   };
@@ -130,18 +139,21 @@ const ConnectModal: React.FC<ConnectModalProps> = ({
             label="MetaMask"
             image={metamask_Logo}
             onClick={() => activateConnector("MetaMask")}
+            disabled={isConnecting}
           />
 
           <ConnectButton
             label="WalletConnect"
             image={walletconnect_Logo}
             onClick={() => activateConnector("WalletConnect")}
+            disabled={isConnecting}
           />
 
           <ConnectButton
             label="Coinbase Wallet"
             image={coinbase_Logo}
             onClick={() => activateConnector("Coinbase Wallet")}
+            disabled={isConnecting}
           />
         </Stack>
         <Box>
