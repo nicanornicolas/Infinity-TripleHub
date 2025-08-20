@@ -28,13 +28,24 @@ const ConnectButton = ({
   label,
   image,
   onClick,
+  disabled = false,
 }: {
   label: string;
   image: string;
   onClick: () => void;
+  disabled?: boolean;
 }) => {
   return (
-    <Button sx={styles.connectButton} key={label} onClick={onClick}>
+    <Button 
+      sx={{
+        ...styles.connectButton,
+        opacity: disabled ? 0.6 : 1,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+      }} 
+      key={label} 
+      onClick={onClick}
+      disabled={disabled}
+    >
       <img
         src={image}
         width={32}
@@ -42,7 +53,7 @@ const ConnectButton = ({
         alt="WalletImage"
         style={{ marginRight: "1rem" }}
       />
-      {label}
+      {disabled ? 'Connecting...' : label}
     </Button>
   );
 };
